@@ -36,14 +36,14 @@ jobs:
 
   # สร้าง job2 เพื่อดู workflow
   test:
-    needs: build
+#    needs: build
     runs-on: ubuntu-latest
     steps:
       - run: echo "Testing application"
 
   # สร้าง job2 เพื่อดู workflow
   deploy:
-    needs: test
+#    needs: test
     runs-on: ubuntu-latest
     steps:
       - run: echo "Deploying application"
