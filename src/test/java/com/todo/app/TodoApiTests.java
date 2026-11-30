@@ -23,7 +23,7 @@ class TodoApiTests {
     }
     @Test void crudAndFiltering() throws Exception {
         var created = request("POST", "/api/todos", "{\"title\":\"Learn Docker\",\"completed\":false}");
-        assertEquals(200, created.statusCode(), "CI lab: creating a Todo actually returns HTTP 201");
+        assertEquals(201, created.statusCode(), "CI lab: creating a Todo actually returns HTTP 201");
         var matcher = Pattern.compile("\"id\"\\s*:\\s*(\\d+)").matcher(created.body());
         assertTrue(matcher.find(), created.body());
         String path = "/api/todos/" + matcher.group(1);
