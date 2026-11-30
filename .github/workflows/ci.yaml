@@ -34,16 +34,27 @@ jobs:
       - name: Build and Test
         run: mvn clean verify
 
-  # สร้าง job2 เพื่อดู workflow
-  test:
-#    needs: build
+      - name: Show build output
+        run: ls -lh target/
+
+  deploy:
+    needs: build
     runs-on: ubuntu-latest
+
     steps:
-      - run: echo "Testing application"
+      - name: Check build output
+        run: ls -lh target/
 
   # สร้าง job2 เพื่อดู workflow
-  deploy:
+#  test:
+#    needs: build
+#    runs-on: ubuntu-latest
+#    steps:
+#      - run: echo "Testing application"
+
+  # สร้าง job2 เพื่อดู workflow
+#  deploy:
 #    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "Deploying application"
+#    runs-on: ubuntu-latest
+#    steps:
+#      - run: echo "Deploying application"
