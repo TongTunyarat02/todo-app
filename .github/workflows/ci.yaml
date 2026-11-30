@@ -47,20 +47,72 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  deploy:
+  docker:
     needs: build
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+
     runs-on: ubuntu-latest
 
+    env:
+      IMAGE_NAME: ${{ vars.DOCKER_USERNAME }}/todo-app
+
     steps:
-      # Download JAR file
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
       - name: Download Artifact
         uses: actions/download-artifact@v4
         with:
           name: app-jar
           path: target/
 
-      - name: Check build output
-        run: ls -lh target/
+      - name: Docker Login
+        env:
+          DOCKER_USERNAME: ${{ vars.DOCKER_USERNAME }}
+          DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
+        run: |
+          echo "$DOCKER_TOKEN" | docker login \
+            -u "$DOCKER_USERNAME" --password-stdin
+
+      - name: Docker Build
+        run: |
+          docker build -f Dockerfile.ci \
+            -t "$IMAGE_NAME:latest" .
+
+      - name: Docker Push
+        run: docker push "$IMAGE_NAME:latest"
+
+      # ใช้ action สำเร็จรูปได้
+#      - name: Docker Login
+#        uses: docker/login-action@v4
+#        with:
+#          username: ${{ vars.DOCKER_USERNAME }}
+#          password: ${{ secrets.DOCKER_TOKEN }}
+#
+#      - name: Docker Build and Push
+#        uses: docker/build-push-action@v7
+#        with:
+#          context: .
+#          file: Dockerfile.ci
+#          push: true
+#          tags: ${{ vars.DOCKER_USERNAME }}/todo-app:latest
+
+    # ทดสอบการดึง artifact มาใช้งาน
+#  deploy:
+#    needs: build
+#    runs-on: ubuntu-latest
+#
+#    steps:
+#      # Download JAR file
+#      - name: Download Artifact
+#        uses: actions/download-artifact@v4
+#        with:
+#          name: app-jar
+#          path: target/
+#
+#      - name: Check build output
+#        run: ls -lh target/
 
   # สร้าง job2 เพื่อดู workflow
 #  test:
