@@ -12,7 +12,7 @@
 	<artifactId>todo-list</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>TODO List</name>
-	<description/>
+	<description>Todo application for learning Docker, Kubernetes, and CI/CD caching</description>
 	<url/>
 	<licenses>
 		<license/>
