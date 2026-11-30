@@ -11,9 +11,17 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # ดึง Source Code จาก GitHub
       - name: Checkout source code
         uses: actions/checkout@v4
+      # ถ้าเราไม่ใช้ action สำเร็จรูป สามารถใช้ run: เขียนคำสั่งทั้งหมดที่ต้องการเองได้
+#      run: |
+#        git init
+#        git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+#        git -c http.extraHeader="Authorization: Bearer $GH_TOKEN" fetch --depth=1 origin "$GITHUB_REF"
+#        git checkout --detach "$GITHUB_SHA"
 
+      # เตรียม Java Environment
       - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
