@@ -4,9 +4,12 @@ on:
   push:
     branches:
       - master
+      - feature/test-ci
   pull_request:
 
 jobs:
+
+  # job1 build project ให้ผ่าน
   build:
     runs-on: ubuntu-latest
 
@@ -30,3 +33,17 @@ jobs:
 
       - name: Build and Test
         run: mvn clean verify
+
+  # สร้าง job2 เพื่อดู workflow
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Testing application"
+
+  # สร้าง job2 เพื่อดู workflow
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Deploying application"
