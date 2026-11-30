@@ -1,0 +1,135 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-yaml
+
+spec:
+  replicas: 3
+
+  # ไม่ผูกผู้เรียกเดิมไว้กับ Pod ตัวเดิม
+#  sessionAffinity: None
+
+  # ให้ Pod ใหม่พร้อมต่อเนื่อง 10 วินาที
+  # ก่อนนับว่าพร้อมสำหรับแทนที่ Pod เก่า
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # ไม่ลดจำนวน Pod ที่พร้อมต่ำกว่าจำนวนที่ต้องการ
+      maxUnavailable: 0
+      # สร้าง Pod เพิ่มได้ 1 ตัวระหว่างอัปเดต
+      maxSurge: 1
+
+  selector:
+    matchLabels:
+      app: todo-yaml
+
+  template:
+    metadata:
+      labels:
+        app: todo-yaml
+
+    spec:
+      containers:
+        - name: todo
+          image: todo-list:lb-v1
+
+          # ใช้ image ที่โหลดเข้า cluster แล้ว หากมีอยู่
+          imagePullPolicy: IfNotPresent
+
+          # ใช้เฉพาะ Lab: รอ 60 วินาทีก่อนเริ่ม Java
+#          command: [ "/bin/sh", "-c" ]
+#          args:
+#            - |
+#              echo "LAB: waiting 60 seconds before starting Java"
+#              sleep 60
+#              exec java -jar app.jar
+
+          env:
+            # แอปนี้อ่าน PORT ไปกำหนด server.port
+            - name: PORT
+              value: "8083"
+
+            # ใช้ชื่อ Service ของ PostgreSQL เป็น hostname
+#            - name: DB_URL
+#              value: jdbc:postgresql://todo-postgres:5432/todoDB
+#            - name: DB_USERNAME
+#              value: todoUser
+#            - name: DB_PASSWORD
+#              value: todoPassword
+
+            # เชื่อม db ที่เปิดบน docker
+#            - name: DB_URL
+#              value: jdbc:postgresql://host.docker.internal:5432/todoDB
+#            - name: DB_USERNAME
+#              value: todoUser
+#            - name: DB_PASSWORD
+#              value: todoPassword
+
+            # อ่านค่า config จาก configmap.yaml
+            - name: DB_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: todo-config
+                  key: DB_URL
+            - name: DB_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  name: todo-config
+                  key: DB_USERNAME
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: todo-secret
+                  key: DB_PASSWORD
+
+          # ตรวจว่า app start เสร็จรึยัง
+          startupProbe:
+            httpGet:
+              path: /health/liveness
+              port: 8083
+
+            # ให้เวลาช่วงเริ่มระบบประมาณ 180 วินาที
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 36
+            successThreshold: 1
+
+          # ตรวจว่า Spring Boot พร้อมรับ request หรือยัง
+          readinessProbe:
+            httpGet:
+              path: /health/readiness
+              port: 8083
+
+            # ตรวจทุก 5 วินาที
+            periodSeconds: 5
+            # รอคำตอบแต่ละครั้งไม่เกิน 2 วินาที
+            timeoutSeconds: 2
+            # ล้มเหลวต่อเนื่อง 3 ครั้ง จึงถือว่าไม่พร้อม
+            failureThreshold: 3
+            # ผ่าน 1 ครั้ง จึงถือว่าพร้อม
+            successThreshold: 1
+
+          livenessProbe:
+            httpGet:
+              path: /health/liveness
+              port: 8083
+
+            # เผื่อเวลาให้ Spring Boot เริ่มทำงาน
+            # -- จงใจไม่เผื่อเวลาเริ่มระบบ เพื่อดูปัญหา = 0
+            initialDelaySeconds: 60
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+
+          ports:
+            - containerPort: 8083

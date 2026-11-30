@@ -1,0 +1,27 @@
+# บอกว่า Gateway แบบนี้ให้ Envoy Gateway เป็นผู้จัดการ
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: todo-envoy
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+
+---
+# ประกาศทางเข้า HTTP
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: todo-gateway
+  namespace: default
+
+spec:
+  gatewayClassName: todo-envoy
+
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: todo.test
+      allowedRoutes:
+        namespaces:
+          from: Same

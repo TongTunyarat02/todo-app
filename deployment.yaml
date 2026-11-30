@@ -1,0 +1,32 @@
+# API ของ Kubernetes สำหรับ Deployment
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: todo-yaml
+
+spec:
+  # จำนวน Pod ที่ต้องการ
+  replicas: 1
+  # Deployment ดูแล Pod ที่มี label นี้
+  selector:
+    matchLabels:
+      app: todo-yaml
+  # แม่แบบสำหรับสร้าง Pod
+  template:
+    metadata:
+      labels:
+        app: todo-yaml
+    spec:
+      containers:
+        - name: todo
+          image: todo-list:1.4
+          # ใช้ image ใน Node ถ้ามีอยู่แล้ว
+          imagePullPolicy: IfNotPresent
+          # ส่งค่าให้ Spring Boot ฟังที่ port 8083
+          env:
+            - name: PORT
+              value: "8083"
+          # ประกาศ port ของ container
+          ports:
+            - containerPort: 8083

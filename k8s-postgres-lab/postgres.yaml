@@ -1,0 +1,89 @@
+# ขอพื้นที่เก็บข้อมูลแยกจากอายุของ Pod
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: todo-postgres-data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+
+---
+# ดูแลให้ PostgreSQL ทำงาน 1 Pod
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-postgres
+spec:
+  replicas: 1
+  # หยุด Pod เก่าก่อนสร้างตัวใหม่เมื่ออัปเดต Deployment
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: todo-postgres
+  template:
+    metadata:
+      labels:
+        app: todo-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          # ค่าตั้งต้นสำหรับสร้างฐานข้อมูลบนพื้นที่ว่างครั้งแรก
+          env:
+            - name: POSTGRES_DB
+              value: todoDB
+
+            - name: POSTGRES_USER
+              value: todoUser
+
+            - name: POSTGRES_PASSWORD
+              value: todoPassword
+
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+
+          ports:
+            - containerPort: 5432
+
+          # นำพื้นที่เก็บข้อมูลมาเชื่อมกับโฟลเดอร์ของ PostgreSQL
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+
+          # ตรวจว่าฐานข้อมูลพร้อมรับการเชื่อมต่อหรือยัง
+          readinessProbe:
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - todoUser
+                - -d
+                - todoDB
+            initialDelaySeconds: 5
+            periodSeconds: 5
+
+      # อ้างอิง PVC ที่ประกาศไว้ด้านบน
+      volumes:
+        - name: postgres-data
+          persistentVolumeClaim:
+            claimName: todo-postgres-data
+
+---
+# สร้างชื่อและช่องทางเชื่อมต่อฐานข้อมูลภายใน cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-postgres
+spec:
+  type: ClusterIP
+
+  selector:
+    app: todo-postgres
+
+  ports:
+    - port: 5432
+      targetPort: 5432

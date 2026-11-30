@@ -1,0 +1,32 @@
+services:
+  db:
+    # ใช้ PostgreSQL image เวอร์ชันหลัก 16
+    image: postgres:16
+    container_name: todoPostgres
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT}:5432"
+    # เชื่อม named volume กับโฟลเดอร์ข้อมูลของ PostgreSQL 16
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  web:
+    # Image ที่ใช้สร้าง container ของแอป
+    image: todo-list:1.4
+    container_name: todoApp
+    environment:
+      # Port ที่ Spring Boot ฟังภายใน container
+      PORT: "${APP_PORT}"
+      # JDBC URL: ใช้ชื่อ service "db" และ port ภายในของ PostgreSQL
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME}
+      # บัญชีสำหรับเชื่อม DB ต้องตรงกับค่าฝั่ง PostgreSQL
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+    # รูปแบบ HOST_IP:HOST_PORT:CONTAINER_PORT
+    ports:
+      - "127.0.0.1:${APP_HOST_PORT}:${APP_PORT}"
+volumes:
+  pgdata:
+

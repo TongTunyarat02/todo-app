@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="th">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TODO List V2.</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#18302d;background:#f1f5f1}*{box-sizing:border-box}body{margin:0;padding:40px 18px}main{max-width:720px;margin:auto}header{display:flex;justify-content:space-between;align-items:center}h1{margin:0;font-size:36px}header p{color:#587069}a{color:#206959}form,.panel{background:white;border:1px solid #d5e1d9;border-radius:16px;padding:22px;margin:20px 0}label{display:block;font-weight:600;margin-bottom:6px}input[type=text],textarea,select{width:100%;padding:12px;border:1px solid #b2c5b9;border-radius:8px;font:inherit;margin-bottom:14px}button{background:#206959;color:white;border:0;padding:10px 16px;border-radius:8px;font:inherit;cursor:pointer}button:disabled{opacity:.5;cursor:wait}.secondary{background:#edf3ef;color:#26463c}ul{list-style:none;margin:0;padding:0}li{padding:18px 0;border-bottom:1px solid #e5ece6;display:flex;gap:12px;align-items:flex-start}li:last-child{border:0}li input{margin-top:6px;width:18px;height:18px}.text{flex:1;min-width:0;overflow-wrap:anywhere}.text p{margin:6px 0;color:#62736d;white-space:pre-wrap}.done strong{text-decoration:line-through;color:#7d8d85}.actions{display:flex;gap:6px}.actions button{font-size:13px;padding:8px}#message{min-height:24px;color:#a12f26}#summary{color:#62736d}.toolbar{display:flex;align-items:center;gap:14px}.toolbar select{width:auto;margin:0}#empty{color:#6f8176;text-align:center;padding:24px}input:focus,textarea:focus,button:focus-visible,select:focus{outline:3px solid #a6d4bd;outline-offset:2px}@media(max-width:480px){header{display:block}.actions{flex-direction:column}}
+
+dialog{width:min(520px,calc(100% - 32px));max-height:calc(100dvh - 48px);padding:0;border:1px solid #d5e1d9;border-radius:16px;color:inherit;background:white;box-shadow:0 24px 80px #18302d33}dialog::backdrop{background:#102c2670}dialog form{border:0;margin:0;padding:24px}dialog h2{margin:0 0 20px;font-size:24px}.dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}#editError{color:#a12f26;margin:0;overflow-wrap:anywhere}body:has(dialog[open]){overflow:hidden}
+</style></head>
+<body><main><header><div><h1>TODO List</h1></div><a href="/health" target="_blank" rel="noopener">ตรวจสุขภาพ API ↗</a></header>
+<form id="todoForm"><label for="title">สิ่งที่ต้องทำ</label><input id="title" type="text" maxlength="200" required placeholder="เช่น รัน container แรก"><label for="description">รายละเอียด</label><textarea id="description" maxlength="2000" rows="2" placeholder="สิ่งที่อยากฝึกหรือผลลัพธ์ที่ต้องการ"></textarea><button id="submit" type="submit">เพิ่มงาน</button></form>
+<p id="message" role="status" aria-live="polite"></p><section class="panel"><div class="toolbar"><label for="filter">แสดง</label><select id="filter"><option value="">ทั้งหมด</option><option value="false">ยังไม่เสร็จ</option><option value="true">เสร็จแล้ว</option></select><span id="summary"></span></div><ul id="list"></ul><p id="empty" hidden>ยังไม่มีงานในรายการนี้</p></section></main>
+
+<dialog id="editDialog" aria-labelledby="editHeading">
+  <form id="editForm">
+    <h2 id="editHeading">แก้ไขงาน</h2>
+    <label for="editTitle">สิ่งที่ต้องทำ</label>
+    <input id="editTitle" type="text" maxlength="200" required autofocus>
+    <label for="editDescription">รายละเอียด</label>
+    <textarea id="editDescription" maxlength="2000" rows="4"></textarea>
+    <p id="editError" role="alert" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button id="editCancel" class="secondary" type="button">ยกเลิก</button>
+      <button id="editSave" type="submit">บันทึกการแก้ไข</button>
+    </div>
+  </form>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);const message=$('message');
+async function api(path='',options={}){const response=await fetch('/api/todos'+path,{...options,headers:{'Content-Type':'application/json',...options.headers}});if(!response.ok){let problem;try{problem=await response.json()}catch{}throw new Error(problem?.errors?Object.values(problem.errors).join(', '):(problem?.detail||'เรียก API ไม่สำเร็จ ('+response.status+')'));}return response.status===204?null:response.json()}
+async function action(fn){message.textContent='';try{await fn()}catch(error){message.textContent=error.message}}
+async function load(){const filter=$('filter').value;const todos=await api(filter?'?completed='+filter:'');$('list').replaceChildren();$('empty').hidden=todos.length>0;$('summary').textContent=todos.length+' รายการ';for(const todo of todos){const li=document.createElement('li');if(todo.completed)li.className='done';const check=document.createElement('input');check.type='checkbox';check.checked=todo.completed;check.setAttribute('aria-label','สถานะงาน '+todo.title);check.onchange=()=>action(async()=>{check.disabled=true;try{await api('/'+todo.id+'/completed',{method:'PATCH',body:JSON.stringify({completed:check.checked})});await load()}finally{check.disabled=false;check.checked=todo.completed}});const text=document.createElement('div');text.className='text';const title=document.createElement('strong');title.textContent=todo.title;const desc=document.createElement('p');desc.textContent=todo.description;text.append(title,desc);const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.className='secondary';edit.textContent='แก้ไข';edit.onclick=()=>openEdit(todo);const remove=document.createElement('button');remove.className='secondary';remove.textContent='ลบ';remove.onclick=()=>{if(confirm('ลบงาน "'+todo.title+'" ?'))action(async()=>{await api('/'+todo.id,{method:'DELETE'});await load()})};actions.append(edit,remove);li.append(check,text,actions);$('list').append(li)}}
+
+const editDialog = $('editDialog');
+let editingTodo = null;
+let savingEdit = false;
+
+function openEdit(todo) {
+  editingTodo = todo;
+  $('editTitle').value = todo.title;
+  $('editTitle').setCustomValidity('');
+  $('editDescription').value = todo.description || '';
+  $('editError').textContent = '';
+  editDialog.showModal();
+}
+
+$('editCancel').onclick = () => editDialog.close();
+editDialog.addEventListener('cancel', event => {
+  if (savingEdit) event.preventDefault();
+});
+editDialog.addEventListener('close', () => { editingTodo = null; });
+$('editTitle').addEventListener('input', () => $('editTitle').setCustomValidity(''));
+$('editForm').onsubmit = async event => {
+  event.preventDefault();
+  if (savingEdit || !editingTodo) return;
+  const title = $('editTitle').value.trim();
+  $('editTitle').setCustomValidity(title ? '' : 'กรุณาระบุสิ่งที่ต้องทำ');
+  if (!$('editForm').reportValidity()) return;
+
+  savingEdit = true;
+  $('editSave').disabled = true;
+  $('editCancel').disabled = true;
+  $('editSave').textContent = 'กำลังบันทึก…';
+  $('editError').textContent = '';
+  try {
+    await api('/' + editingTodo.id, {
+      method: 'PUT',
+      body: JSON.stringify({
+        title,
+        description: $('editDescription').value,
+        completed: editingTodo.completed
+      })
+    });
+    editDialog.close();
+    await action(load);
+  } catch (error) {
+    $('editError').textContent = error.message;
+  } finally {
+    savingEdit = false;
+    $('editSave').disabled = false;
+    $('editCancel').disabled = false;
+    $('editSave').textContent = 'บันทึกการแก้ไข';
+  }
+};
+
+$('todoForm').onsubmit=event=>{event.preventDefault();action(async()=>{$('submit').disabled=true;try{await api('',{method:'POST',body:JSON.stringify({title:$('title').value,description:$('description').value,completed:false})});$('todoForm').reset();await load();$('title').focus()}finally{$('submit').disabled=false}})};$('filter').onchange=()=>action(load);action(load);
+</script></body></html>

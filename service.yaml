@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: todo-yaml
+
+spec:
+  # จุดเข้าถึงภายใน cluster
+  type: ClusterIP
+  # เลือก Pod ที่มี label นี้
+  selector:
+    app: todo-yaml
+  ports:
+    - protocol: TCP
+
+      # Port ที่ใช้เรียก Service
+      port: 8083
+
+      # ส่งต่อไปยัง port ของแอปใน Pod
+      targetPort: 8083
