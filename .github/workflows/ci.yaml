@@ -4,9 +4,12 @@ on:
   push:
     branches:
       - master
+      - feature/test-ci
   pull_request:
 
 jobs:
+
+  # job1 build project ให้ผ่าน
   build:
     runs-on: ubuntu-latest
 
@@ -27,6 +30,48 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: maven
 
       - name: Build and Test
         run: mvn clean verify
+
+      - name: Show build output
+        run: ls -lh target/
+
+      # Upload JAR file
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-jar
+          path: target/*.jar
+          retention-days: 7
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      # Download JAR file
+      - name: Download Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: app-jar
+          path: target/
+
+      - name: Check build output
+        run: ls -lh target/
+
+  # สร้าง job2 เพื่อดู workflow
+#  test:
+#    needs: build
+#    runs-on: ubuntu-latest
+#    steps:
+#      - run: echo "Testing application"
+
+  # สร้าง job2 เพื่อดู workflow
+#  deploy:
+#    needs: test
+#    runs-on: ubuntu-latest
+#    steps:
+#      - run: echo "Deploying application"

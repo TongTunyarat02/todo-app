@@ -1,0 +1,35 @@
+name: Variables and Secrets Demo
+
+on:
+  workflow_dispatch:
+
+env:
+  APP_VERSION: "1.0.0"
+  APP_NAME: ${{ vars.APP_NAME }}
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check Environment Variable
+        run: |
+          echo "Application: $APP_NAME"
+          echo "Version: $APP_VERSION"
+
+      - name: Check GitHub Context
+        run: |
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Commit: $GITHUB_SHA"
+          echo "Run Number: $GITHUB_RUN_NUMBER"
+
+      - name: Check Secret
+        env:
+          TEST_TOKEN: ${{ secrets.TEST_TOKEN }}
+        run: |
+          if [ -n "$TEST_TOKEN" ]; then
+            echo "Secret is available"
+          else
+            echo "Secret is missing"
+            exit 1
+          fi
