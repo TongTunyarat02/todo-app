@@ -2,6 +2,8 @@ package com.todo.app;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -12,6 +14,7 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 @RestController
 @RequestMapping("/api/todos")
 public class TodoController {
+    private static final Logger log = LoggerFactory.getLogger(TodoController.class);
     private final TodoRepository repository;
     public TodoController(TodoRepository repository) { this.repository = repository; }
 
@@ -27,7 +30,10 @@ public class TodoController {
             : repository.findByCompletedOrderByIdAsc(completed);
     }
     @GetMapping("/{id}")
-    public Todo get(@PathVariable Long id) { return find(id); }
+    public Todo get(@PathVariable Long id) {
+        log.info("Get todo-list");
+        return find(id);
+    }
 
     @PostMapping
     public ResponseEntity<Todo> create(@Valid @RequestBody TodoInput input) {
