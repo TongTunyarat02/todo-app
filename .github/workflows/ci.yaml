@@ -1,11 +1,12 @@
-name: CI Pipeline
+name: CI Pipeline V1
 
 on:
-  push:
-    branches:
-      - master
-      - feature/test-ci
-  pull_request:
+  workflow_dispatch:
+#  push:
+#    branches:
+#      - master
+#      - feature/test-ci
+#  pull_request:
 
 jobs:
 
