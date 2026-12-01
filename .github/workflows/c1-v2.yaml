@@ -108,6 +108,10 @@ jobs:
     # ไม่สามารถเข้าถึง Local Minikube Cluster ได้โดยตรง
     runs-on: [ self-hosted, macOS, ARM64 ]
 
+    defaults:
+      run:
+        shell: bash -e "{0}"
+
     env:
       IMAGE_NAME: ${{ vars.DOCKER_USERNAME }}/todo-app
       IMAGE_TAG: ${{ github.sha }}
