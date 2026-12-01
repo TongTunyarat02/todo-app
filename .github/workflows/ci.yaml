@@ -114,7 +114,11 @@ jobs:
           file: Dockerfile.ci
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ vars.DOCKER_USERNAME }}/todo-app:latest
+#          tags: ${{ vars.DOCKER_USERNAME }}/todo-app:latest
+          tags: |
+            ${{ vars.DOCKER_USERNAME }}/todo-app:latest
+            ${{ vars.DOCKER_USERNAME }}/todo-app:${{ github.run_number }}
+            ${{ vars.DOCKER_USERNAME }}/todo-app:${{ github.sha }}
 
       # ใช้ action สำเร็จรูปได้
 #      - name: Docker Login
